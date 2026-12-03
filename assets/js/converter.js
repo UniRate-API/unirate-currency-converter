@@ -28,7 +28,7 @@
 
 			result.textContent = '…'; // ellipsis while loading
 
-			var url = restUrl + '?from=' + encodeURIComponent( from ) +
+			var url = restUrl + ( -1 === restUrl.indexOf( '?' ) ? '?' : '&' ) + 'from=' + encodeURIComponent( from ) +
 				'&to=' + encodeURIComponent( to ) +
 				'&amount=' + encodeURIComponent( amount );
 

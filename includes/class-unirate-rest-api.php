@@ -20,14 +20,8 @@ class UniRate_REST_API {
 				'callback'            => array( $this, 'handle_rate' ),
 				'permission_callback' => '__return_true',
 				'args'                => array(
-					'from' => array(
-						'required'          => true,
-						'sanitize_callback' => 'sanitize_text_field',
-					),
-					'to'   => array(
-						'required'          => true,
-						'sanitize_callback' => 'sanitize_text_field',
-					),
+					'from' => $this->currency_arg(),
+					'to'   => $this->currency_arg(),
 				),
 			)
 		);
@@ -40,17 +34,12 @@ class UniRate_REST_API {
 				'callback'            => array( $this, 'handle_convert' ),
 				'permission_callback' => '__return_true',
 				'args'                => array(
-					'from'   => array(
-						'required'          => true,
-						'sanitize_callback' => 'sanitize_text_field',
-					),
-					'to'     => array(
-						'required'          => true,
-						'sanitize_callback' => 'sanitize_text_field',
-					),
+					'from'   => $this->currency_arg(),
+					'to'     => $this->currency_arg(),
 					'amount' => array(
 						'required'          => true,
-						'sanitize_callback' => 'absint',
+						'validate_callback' => array( __CLASS__, 'is_valid_amount' ),
+						'sanitize_callback' => array( __CLASS__, 'sanitize_amount' ),
 					),
 				),
 			)
@@ -93,11 +82,17 @@ class UniRate_REST_API {
 			return new WP_REST_Response( array( 'error' => 'UniRate API key not configured.' ), 503 );
 		}
 		try {
-			$result = $client->convert(
-				(string) $request->get_param( 'to' ),
-				(float) $request->get_param( 'amount' ),
-				(string) $request->get_param( 'from' )
+			// Convert from the cached pair rate rather than calling /api/convert
+			// per amount, so visitors typing arbitrary amounts can't bypass the
+			// transient cache and drain the site owner's API quota.
+			$rate = $client->get_rate(
+				(string) $request->get_param( 'from' ),
+				(string) $request->get_param( 'to' )
 			);
+			if ( ! is_float( $rate ) ) {
+				return new WP_REST_Response( array( 'error' => 'Currency not found.' ), 404 );
+			}
+			$result = $rate * (float) $request->get_param( 'amount' );
 			return new WP_REST_Response( array( 'result' => $result ), 200 );
 		} catch ( UniRate_Rate_Limit_Exception $e ) {
 			return new WP_REST_Response( array( 'error' => 'Rate limit exceeded.' ), 429 );
@@ -119,6 +114,32 @@ class UniRate_REST_API {
 		} catch ( UniRate_Exception $e ) {
 			return new WP_REST_Response( array( 'error' => 'Unable to fetch currencies.' ), 502 );
 		}
+	}
+
+	/** @return array<string,mixed> */
+	private function currency_arg(): array {
+		return array(
+			'required'          => true,
+			'validate_callback' => array( __CLASS__, 'is_valid_currency' ),
+			'sanitize_callback' => array( __CLASS__, 'sanitize_currency' ),
+		);
+	}
+
+	/** ISO 4217-style three-letter code. */
+	public static function is_valid_currency( $value ): bool {
+		return is_string( $value ) && 1 === preg_match( '/^[A-Za-z]{3}$/', $value );
+	}
+
+	public static function sanitize_currency( $value ): string {
+		return strtoupper( sanitize_text_field( (string) $value ) );
+	}
+
+	public static function is_valid_amount( $value ): bool {
+		return is_numeric( $value ) && (float) $value >= 0 && (float) $value <= 1e12;
+	}
+
+	public static function sanitize_amount( $value ): float {
+		return (float) $value;
 	}
 
 	private function get_client(): ?UniRate_Client {

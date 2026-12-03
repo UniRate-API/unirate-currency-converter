@@ -26,7 +26,6 @@ class UniRate_Block {
 		$style  = $attributes['displayStyle'] ?? 'widget';
 
 		$shortcode = new UniRate_Shortcode();
-		$shortcode->init();
 
 		if ( 'rate' === $style ) {
 			return $shortcode->render_rate( compact( 'from', 'to' ) );

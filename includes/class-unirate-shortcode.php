@@ -88,14 +88,22 @@ class UniRate_Shortcode {
 		$this->enqueue_assets();
 
 		$rest_url = rest_url( 'unirate/v1/convert' );
-		$nonce    = '';
 
 		$from   = esc_attr( strtoupper( $atts['from'] ) );
 		$to     = esc_attr( strtoupper( $atts['to'] ) );
 		$amount = esc_attr( (float) $atts['amount'] );
 
+		$credit = '';
+		if ( UniRate_Settings::show_credit() ) {
+			$credit = sprintf(
+				'<p class="unirate-widget__credit"><a href="%s" target="_blank" rel="noopener noreferrer">%s</a></p>',
+				esc_url( 'https://unirateapi.com' ),
+				esc_html__( 'Powered by UniRate', 'unirate-currency-converter' )
+			);
+		}
+
 		return sprintf(
-			'<div class="unirate-widget" data-rest-url="%s" data-nonce="%s">
+			'<div class="unirate-widget" data-rest-url="%s">
 				<form class="unirate-widget__form">
 					<div class="unirate-widget__row">
 						<input type="number" class="unirate-widget__amount" value="%s" min="0" step="any" aria-label="%s" />
@@ -106,12 +114,9 @@ class UniRate_Shortcode {
 					</div>
 				</form>
 				<p class="unirate-widget__result" aria-live="polite"></p>
-				<p class="unirate-widget__credit">
-					<a href="%s" target="_blank" rel="noopener noreferrer">%s</a>
-				</p>
+				%s
 			</div>',
 			esc_url( $rest_url ),
-			esc_attr( $nonce ),
 			$amount,
 			esc_attr__( 'Amount', 'unirate-currency-converter' ),
 			$from,
@@ -119,8 +124,7 @@ class UniRate_Shortcode {
 			$to,
 			esc_attr__( 'To currency', 'unirate-currency-converter' ),
 			esc_html__( 'Convert', 'unirate-currency-converter' ),
-			esc_url( 'https://unirateapi.com' ),
-			esc_html__( 'Powered by UniRate', 'unirate-currency-converter' )
+			$credit // Built from escaped parts above.
 		);
 	}
 

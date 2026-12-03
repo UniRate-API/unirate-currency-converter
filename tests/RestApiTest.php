@@ -69,14 +69,32 @@ class RestApiTest extends TestCase {
 
 	public function test_handle_convert_returns_200_with_result(): void {
 		WP_Mock::userFunction( 'get_option' )->andReturn( 'ur_live_test' );
-		$this->mock_client_request( '{"result":"92.50"}' );
+		$this->mock_client_request( '{"rate":"0.925"}' );
 
-		$request  = new WP_REST_Request( [ 'from' => 'USD', 'to' => 'EUR', 'amount' => 100 ] );
+		$request  = new WP_REST_Request( [ 'from' => 'USD', 'to' => 'EUR', 'amount' => 12.5 ] );
 		$response = ( new UniRate_REST_API() )->handle_convert( $request );
 
 		$this->assertSame( 200, $response->get_status() );
 		$data = $response->get_data();
-		$this->assertArrayHasKey( 'result', $data );
+		$this->assertEqualsWithDelta( 11.5625, $data['result'], 0.0001 );
+	}
+
+	public function test_currency_validation(): void {
+		$this->assertTrue( UniRate_REST_API::is_valid_currency( 'usd' ) );
+		$this->assertTrue( UniRate_REST_API::is_valid_currency( 'EUR' ) );
+		$this->assertFalse( UniRate_REST_API::is_valid_currency( 'EURO' ) );
+		$this->assertFalse( UniRate_REST_API::is_valid_currency( 'U$D' ) );
+		$this->assertFalse( UniRate_REST_API::is_valid_currency( '' ) );
+		$this->assertFalse( UniRate_REST_API::is_valid_currency( [ 'USD' ] ) );
+	}
+
+	public function test_amount_validation_and_decimals(): void {
+		$this->assertTrue( UniRate_REST_API::is_valid_amount( '12.5' ) );
+		$this->assertTrue( UniRate_REST_API::is_valid_amount( 0 ) );
+		$this->assertFalse( UniRate_REST_API::is_valid_amount( '-1' ) );
+		$this->assertFalse( UniRate_REST_API::is_valid_amount( 'abc' ) );
+		$this->assertFalse( UniRate_REST_API::is_valid_amount( '1e13' ) );
+		$this->assertSame( 12.5, UniRate_REST_API::sanitize_amount( '12.5' ) );
 	}
 
 	public function test_handle_rate_returns_429_on_rate_limit(): void {

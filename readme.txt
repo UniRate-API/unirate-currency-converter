@@ -1,8 +1,8 @@
 === UniRate Currency Converter ===
-Contributors: robbrowncc
+Contributors: unirateapi
 Tags: currency converter, exchange rates, forex, widget, block
 Requires at least: 6.0
-Tested up to: 6.7
+Tested up to: 7.1
 Requires PHP: 8.0
 Stable tag: 0.1.0
 License: GPLv2 or later
@@ -33,9 +33,17 @@ Outputs `92.35 EUR` (server-rendered at page load).
 **`[unirate_widget from="USD" to="EUR" amount="1"]`**
 Renders an interactive converter form — visitors type an amount, hit Convert, and the result appears instantly via the local REST endpoint.
 
-= Privacy =
+= Credit link =
 
-The plugin sends the visitor's chosen currency codes and amount to `api.unirateapi.com` to fetch the rate. No visitor personal data is transmitted. See the [UniRate privacy policy](https://unirateapi.com/privacy) for details.
+The converter widget can show a small "Powered by UniRate" link. It is **off by default** and only appears if you enable it under **Settings → UniRate**.
+
+== External services ==
+
+This plugin connects to the **UniRate API** (`https://api.unirateapi.com`), a third-party currency exchange-rate service, to fetch exchange rates and the list of supported currencies. This is required: without it the plugin has no rate data to display.
+
+* **What is sent:** your UniRate API key and the currency codes requested (for example `USD` and `EUR`). For server-rendered shortcodes and blocks the request is made by your server when the page is rendered; for the interactive widget it is made by your server when a visitor clicks Convert. Amounts typed by visitors are multiplied locally and are not sent. No visitor IP address, cookie, or other personal data is sent to UniRate.
+* **When:** only when a rate is not already in the one-hour cache.
+* **Service provider:** UniRate API — [Terms of service](https://unirateapi.com/terms), [Privacy policy](https://unirateapi.com/privacy).
 
 == Installation ==
 
@@ -76,6 +84,8 @@ Yes for server-rendered shortcodes (`[unirate_rate]`, `[unirate_convert]`). The 
 
 = 0.1.0 =
 * Initial release: Gutenberg block, `[unirate_rate]` / `[unirate_convert]` / `[unirate_widget]` shortcodes, REST proxy endpoint.
+* REST endpoints validate three-letter currency codes and accept decimal amounts; widget conversions use the cached pair rate.
+* "Powered by UniRate" credit link is opt-in (off by default).
 
 == Upgrade Notice ==
 

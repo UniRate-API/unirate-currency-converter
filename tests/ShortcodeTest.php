@@ -63,6 +63,24 @@ class ShortcodeTest extends TestCase {
 		$this->assertStringContainsString( '<form', $output );
 		$this->assertStringContainsString( 'USD', $output );
 		$this->assertStringContainsString( 'EUR', $output );
+		$this->assertStringNotContainsString( 'Powered by UniRate', $output );
+	}
+
+	public function test_render_widget_shows_credit_only_when_opted_in(): void {
+		WP_Mock::userFunction( 'get_option' )->andReturnUsing(
+			fn( $name, $default = false ) => 'unirate_show_credit' === $name ? '1' : 'ur_live_test'
+		);
+		WP_Mock::userFunction( 'shortcode_atts' )->andReturnUsing(
+			fn( $defaults, $atts, $tag ) => array_merge( $defaults, (array) $atts )
+		);
+		WP_Mock::userFunction( 'rest_url' )->andReturn( 'http://example.com/wp-json/unirate/v1/convert' );
+		WP_Mock::userFunction( 'wp_enqueue_style' )->andReturn( null );
+		WP_Mock::userFunction( 'wp_enqueue_script' )->andReturn( null );
+
+		$output = ( new UniRate_Shortcode() )->render_widget( [ 'from' => 'USD', 'to' => 'EUR' ] );
+
+		$this->assertStringContainsString( 'Powered by UniRate', $output );
+		$this->assertStringContainsString( 'https://unirateapi.com', $output );
 	}
 
 	public function test_render_rate_returns_empty_for_missing_key_non_admin(): void {
