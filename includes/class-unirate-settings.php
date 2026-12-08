@@ -94,11 +94,10 @@ class UniRate_Settings {
 	}
 
 	public function render_api_key_field(): void {
-		$value = esc_attr( self::get_api_key() );
 		printf(
 			'<input type="text" id="unirate_api_key" name="unirate_api_key" value="%s" class="regular-text" placeholder="%s" />
 			<p class="description">%s <a href="%s" target="_blank">%s</a>.</p>',
-			$value,
+			esc_attr( self::get_api_key() ),
 			esc_attr__( 'ur_live_xxxxxxxx', 'unirate-currency-converter' ),
 			esc_html__( 'Enter your UniRate API key. Get one free at', 'unirate-currency-converter' ),
 			esc_url( 'https://unirateapi.com' ),

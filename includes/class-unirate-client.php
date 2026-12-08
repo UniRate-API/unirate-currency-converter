@@ -75,7 +75,7 @@ class UniRate_Client {
 		);
 
 		if ( is_wp_error( $response ) ) {
-			throw new UniRate_Exception( $response->get_error_message(), 0 );
+			throw new UniRate_Exception( esc_html( $response->get_error_message() ), 0 );
 		}
 
 		$code = (int) wp_remote_retrieve_response_code( $response );
@@ -94,12 +94,12 @@ class UniRate_Client {
 			throw new UniRate_Rate_Limit_Exception( 'Rate limit exceeded', 429 );
 		}
 		if ( $code < 200 || $code >= 300 ) {
-			throw new UniRate_Exception( 'API error: ' . $body, $code );
+			throw new UniRate_Exception( 'API error: HTTP ' . (int) $code, (int) $code );
 		}
 
 		$data = json_decode( $body, true );
 		if ( ! is_array( $data ) ) {
-			throw new UniRate_Exception( 'Invalid JSON response from UniRate API', $code );
+			throw new UniRate_Exception( 'Invalid JSON response from UniRate API', (int) $code );
 		}
 
 		set_transient( $key, $data, self::CACHE_TTL );
